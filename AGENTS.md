@@ -45,3 +45,15 @@ Common findings:
   handler.
 - Component defined inside a component: move it to module level.
 - File over 600 lines: move a component, hook or helper into its own file.
+
+## Architecture
+
+- Workspace data (types, sample data, rules) lives in `src/features/workspace/`; UI in
+  `src/components/<area>/` and pages in `src/routes/`. Why: models stay separate from UI.
+- All reads and writes go through `useWorkspace()`; every change is an action handled by the
+  pure `workspaceReducer`. Why: one place to swap in API calls later.
+- Only `storage.ts` touches `localStorage`, and saved data is validated with the zod schemas
+  in `types.ts`. Why: a REST backend (Node/Express/MySQL is planned) replaces that one file.
+- Derived numbers (stats, project progress, workload) are computed in `selectors.ts`, never
+  stored. Why: they can't drift from the tasks.
+- List filters and views live in URL search params, validated per route.
