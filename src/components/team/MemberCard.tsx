@@ -1,4 +1,4 @@
-import { Mail, Trash2 } from "lucide-react";
+import { Mail, Pencil, Trash2 } from "lucide-react";
 
 import { MemberAvatar } from "@/components/shared/MemberAvatar";
 import { Button } from "@/components/ui/button";
@@ -14,16 +14,20 @@ const LEVEL_TONES: Record<WorkloadLevel, string> = {
   Heavy: "bg-warning/15 text-warning-foreground",
 };
 
-type Props = { member: Member; onRemove: (member: Member) => void };
+type Props = {
+  member: Member;
+  onEdit: (member: Member) => void;
+  onRemove: (member: Member) => void;
+};
 
-export function MemberCard({ member, onRemove }: Props) {
+export function MemberCard({ member, onEdit, onRemove }: Props) {
   const { state } = useWorkspace();
   const workload = getMemberWorkload(member.id, state.tasks);
   const isYou = member.id === state.currentUserId;
 
   return (
     <article className="flex flex-col rounded-lg border border-border bg-card p-5 shadow-card">
-      <div className="flex items-start gap-3.5">
+      <div className="flex items-start gap-2">
         <MemberAvatar member={member} size="lg" />
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -36,6 +40,15 @@ export function MemberCard({ member, onRemove }: Props) {
           </h2>
           <p className="truncate text-sm text-muted-foreground">{member.role}</p>
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8 shrink-0 text-muted-foreground"
+          aria-label={`Edit ${member.name}`}
+          onClick={() => onEdit(member)}
+        >
+          <Pencil />
+        </Button>
         {!isYou && (
           <Button
             variant="ghost"
@@ -73,7 +86,12 @@ export function MemberCard({ member, onRemove }: Props) {
       <div className="mt-4">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-xs text-muted-foreground">Workload</span>
-          <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_TONES[workload.level])}>
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-xs font-medium",
+              LEVEL_TONES[workload.level],
+            )}
+          >
             {workload.level}
           </span>
         </div>

@@ -39,6 +39,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       updateProject: (id, input) => dispatch({ type: "project_updated", id, input, at: stamp() }),
       deleteProject: (id) => dispatch({ type: "project_deleted", id, at: stamp() }),
       addMember: (input) => dispatch({ type: "member_added", id: newId(), input, at: stamp() }),
+      updateMember: (id, input) => dispatch({ type: "member_updated", id, input }),
       removeMember: (id) => dispatch({ type: "member_removed", id, at: stamp() }),
       updateProfile: (input) => dispatch({ type: "profile_updated", input }),
       updateNotifications: (value) => dispatch({ type: "notifications_updated", value }),

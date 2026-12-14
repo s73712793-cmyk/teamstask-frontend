@@ -26,6 +26,7 @@ export type WorkspaceAction =
   | { type: "project_deleted"; id: string; at: string }
   | { type: "member_added"; id: string; input: MemberInput; at: string }
   | { type: "member_removed"; id: string; at: string }
+  | { type: "member_updated"; id: string; input: MemberInput }
   | { type: "profile_updated"; input: MemberInput }
   | { type: "notifications_updated"; value: NotificationPrefs }
   | { type: "workspace_updated"; value: WorkspaceInfo; at: string }
@@ -33,7 +34,11 @@ export type WorkspaceAction =
 
 type Entry = { type: ActivityType; text: string };
 
-function withActivity(state: WorkspaceState, at: string, entries: ReadonlyArray<Entry>): WorkspaceState {
+function withActivity(
+  state: WorkspaceState,
+  at: string,
+  entries: ReadonlyArray<Entry>,
+): WorkspaceState {
   if (entries.length === 0) return state;
   const actor = state.members.find((member) => member.id === state.currentUserId);
   const created: Activity[] = entries.map((entry, index) => ({
@@ -71,8 +76,7 @@ function changeTask(
   const before = state.tasks.find((task) => task.id === id);
   if (!before) return state;
   const merged = { ...before, ...changes };
-  const completedAt =
-    merged.status === "completed" ? (before.completedAt ?? at) : null;
+  const completedAt = merged.status === "completed" ? (before.completedAt ?? at) : null;
   const after: Task = { ...merged, completedAt };
 
   const entries: Entry[] = [];
@@ -84,7 +88,10 @@ function changeTask(
     entries.push(
       after.status === "completed"
         ? { type: "task_completed", text: `completed “${after.title}”` }
-        : { type: "task_updated", text: `moved “${after.title}” to ${STATUS_LABELS[after.status]}` },
+        : {
+            type: "task_updated",
+            text: `moved “${after.title}” to ${STATUS_LABELS[after.status]}`,
+          },
     );
   }
   if (entries.length === 0) {
@@ -216,11 +223,13 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
       );
     }
 
-    case "profile_updated":
+    case "member_updated":
+    case "profile_updated": {
+      const targetId = action.type === "member_updated" ? action.id : state.currentUserId;
       return {
         ...state,
         members: state.members.map((member) =>
-          member.id === state.currentUserId
+          member.id === targetId
             ? {
                 ...member,
                 name: action.input.name.trim(),
@@ -230,6 +239,7 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
             : member,
         ),
       };
+    }
 
     case "notifications_updated":
       return { ...state, notifications: action.value };
@@ -238,7 +248,10 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
       return withActivity(
         {
           ...state,
-          workspace: { name: action.value.name.trim(), description: action.value.description.trim() },
+          workspace: {
+            name: action.value.name.trim(),
+            description: action.value.description.trim(),
+          },
         },
         action.at,
         [{ type: "project_updated", text: "updated the workspace details" }],

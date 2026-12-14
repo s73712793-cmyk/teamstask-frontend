@@ -15,7 +15,8 @@ export function validateTask(input: TaskInput): FieldErrors<"title" | "descripti
   if (title === "") errors.title = "Give the task a title.";
   else if (title.length < 3) errors.title = "The title needs at least 3 characters.";
   else if (title.length > 120) errors.title = "Keep the title under 120 characters.";
-  if (input.description.length > 500) errors.description = "Keep the description under 500 characters.";
+  if (input.description.length > 500)
+    errors.description = "Keep the description under 500 characters.";
   if (input.dueDate !== null && !DATE_PATTERN.test(input.dueDate)) {
     errors.dueDate = "Pick a valid date.";
   }
@@ -31,7 +32,8 @@ export function validateProject(
   else if (name.length < 3) errors.name = "The name needs at least 3 characters.";
   else if (name.length > 80) errors.name = "Keep the name under 80 characters.";
   if (input.description.trim() === "") errors.description = "Add a short description.";
-  else if (input.description.length > 300) errors.description = "Keep the description under 300 characters.";
+  else if (input.description.length > 300)
+    errors.description = "Keep the description under 300 characters.";
   if (input.ownerId === null) errors.ownerId = "Choose a project owner.";
   if (!DATE_PATTERN.test(input.deadline)) errors.deadline = "Pick a deadline.";
   return errors;
@@ -56,6 +58,7 @@ export function validateMember(
 export function validateWorkspace(input: WorkspaceInfo): FieldErrors<"name" | "description"> {
   const errors: FieldErrors<"name" | "description"> = {};
   if (input.name.trim().length < 2) errors.name = "Enter a workspace name.";
-  if (input.description.length > 200) errors.description = "Keep the description under 200 characters.";
+  if (input.description.length > 200)
+    errors.description = "Keep the description under 200 characters.";
   return errors;
 }

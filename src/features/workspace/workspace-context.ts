@@ -20,6 +20,7 @@ export type WorkspaceActions = {
   updateProject: (id: string, input: ProjectInput) => void;
   deleteProject: (id: string) => void;
   addMember: (input: MemberInput) => void;
+  updateMember: (id: string, input: MemberInput) => void;
   removeMember: (id: string) => void;
   updateProfile: (input: MemberInput) => void;
   updateNotifications: (value: NotificationPrefs) => void;

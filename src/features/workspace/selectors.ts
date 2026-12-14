@@ -19,7 +19,13 @@ export type TaskStats = {
 };
 
 export function getTaskStats(tasks: ReadonlyArray<Task>, today: string): TaskStats {
-  const stats: TaskStats = { total: tasks.length, completed: 0, inProgress: 0, todo: 0, overdue: 0 };
+  const stats: TaskStats = {
+    total: tasks.length,
+    completed: 0,
+    inProgress: 0,
+    todo: 0,
+    overdue: 0,
+  };
   for (const task of tasks) {
     if (task.status === "completed") stats.completed += 1;
     else if (task.status === "in_progress") stats.inProgress += 1;
@@ -100,7 +106,11 @@ export function filterTasks(
   });
 }
 
-export function getUpcomingDeadlines(tasks: ReadonlyArray<Task>, today: string, limit: number): Task[] {
+export function getUpcomingDeadlines(
+  tasks: ReadonlyArray<Task>,
+  today: string,
+  limit: number,
+): Task[] {
   return tasks
     .filter((task) => task.status !== "completed" && task.dueDate !== null && task.dueDate >= today)
     .toSorted((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))

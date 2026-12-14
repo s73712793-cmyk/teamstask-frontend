@@ -19,9 +19,15 @@ export const Route = createFileRoute("/team")({
   head: () => ({
     meta: [
       { title: "Team Members — TeamSync" },
-      { name: "description", content: "See who is on the team, what they are assigned and how full their plate is." },
+      {
+        name: "description",
+        content: "See who is on the team, what they are assigned and how full their plate is.",
+      },
       { property: "og:title", content: "Team Members — TeamSync" },
-      { property: "og:description", content: "See who is on the team, what they are assigned and how full their plate is." },
+      {
+        property: "og:description",
+        content: "See who is on the team, what they are assigned and how full their plate is.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -33,7 +39,7 @@ function TeamPage() {
   const { state, actions } = useWorkspace();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState<{ member: Member | null } | null>(null);
   const [removing, setRemoving] = useState<Member | null>(null);
 
   const query = search.q ?? "";
@@ -54,7 +60,7 @@ function TeamPage() {
         title="Team Members"
         description={`${state.members.length} people in ${state.workspace.name || "this workspace"}.`}
         actions={
-          <Button onClick={() => setAdding(true)}>
+          <Button onClick={() => setForm({ member: null })}>
             <UserPlus /> Add member
           </Button>
         }
@@ -88,12 +94,23 @@ function TeamPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((member) => (
-            <MemberCard key={member.id} member={member} onRemove={setRemoving} />
+            <MemberCard
+              key={member.id}
+              member={member}
+              onEdit={(item) => setForm({ member: item })}
+              onRemove={setRemoving}
+            />
           ))}
         </div>
       )}
 
-      <MemberFormDialog open={adding} onOpenChange={setAdding} />
+      <MemberFormDialog
+        open={form !== null}
+        onOpenChange={(open) => {
+          if (!open) setForm(null);
+        }}
+        member={form?.member ?? null}
+      />
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => {

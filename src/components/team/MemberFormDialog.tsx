@@ -12,42 +12,59 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import type { MemberInput } from "@/features/workspace/types";
+import type { Member, MemberInput } from "@/features/workspace/types";
 import { hasErrors, validateMember } from "@/features/workspace/validation";
 import { useWorkspace } from "@/features/workspace/workspace-context";
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void };
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The teammate to edit, or null to add a new one. */
+  member: Member | null;
+};
 
-export function MemberFormDialog({ open, onOpenChange }: Props) {
+export function MemberFormDialog({ open, onOpenChange, member }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add team member</DialogTitle>
+          <DialogTitle>{member ? "Edit team member" : "Add team member"}</DialogTitle>
           <DialogDescription>
-            Adds a sample teammate you can assign work to. No invitation email is sent.
+            {member
+              ? "Update this teammate's name, role or email."
+              : "Adds a teammate you can assign work to. No invitation email is sent."}
           </DialogDescription>
         </DialogHeader>
-        <MemberForm onDone={() => onOpenChange(false)} />
+        <MemberForm key={member?.id ?? "new"} member={member} onDone={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function MemberForm({ onDone }: { onDone: () => void }) {
+function MemberForm({ member, onDone }: { member: Member | null; onDone: () => void }) {
   const { state, actions } = useWorkspace();
-  const [values, setValues] = useState<MemberInput>({ name: "", role: "", email: "" });
+  const [values, setValues] = useState<MemberInput>({
+    name: member?.name ?? "",
+    role: member?.role ?? "",
+    email: member?.email ?? "",
+  });
   const [submitted, setSubmitted] = useState(false);
-  const taken = state.members.map((member) => member.email);
+  const taken = state.members.filter((item) => item.id !== member?.id).map((item) => item.email);
   const errors = submitted ? validateMember(values, taken) : {};
-  const set = (changes: Partial<MemberInput>) => setValues((current) => ({ ...current, ...changes }));
+  const set = (changes: Partial<MemberInput>) =>
+    setValues((current) => ({ ...current, ...changes }));
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
     if (hasErrors(validateMember(values, taken))) return;
-    actions.addMember(values);
-    toast.success(`${values.name.trim()} joined the team`);
+    if (member) {
+      actions.updateMember(member.id, values);
+      toast.success("Team member updated");
+    } else {
+      actions.addMember(values);
+      toast.success(`${values.name.trim()} joined the team`);
+    }
     onDone();
   };
 
@@ -83,7 +100,7 @@ function MemberForm({ onDone }: { onDone: () => void }) {
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit">Add member</Button>
+        <Button type="submit">{member ? "Save changes" : "Add member"}</Button>
       </DialogFooter>
     </form>
   );
