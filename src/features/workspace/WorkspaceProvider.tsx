@@ -15,11 +15,13 @@ import {
 import { workspaceReducer } from "./reducer";
 import { createSeedState, EMPTY_STATE } from "./seed";
 import { toDateKey } from "./selectors";
+import { useAuth } from "../auth/AuthProvider";
 import { WorkspaceContext, type WorkspaceActions } from "./workspace-context";
 
 type Clock = { ready: boolean; today: string; now: string };
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const { token, loadingSession } = useAuth();
   const [state, dispatch] = useReducer(workspaceReducer, EMPTY_STATE);
   const [clock, setClock] = useState<Clock>({ ready: false, today: "", now: "" });
   const sessionRef = useRef<{ teamId: number; defaultProjectId: number | null }>({
@@ -29,6 +31,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const syncFromBackend = useCallback(async () => {
     const date = new Date();
+    if (!token) {
+      dispatch({ type: "hydrate", state: createSeedState(date) });
+      setClock({ ready: true, today: toDateKey(date), now: date.toISOString() });
+      return;
+    }
     try {
       const session = await fetchWorkspaceFromBackend(date);
       sessionRef.current = {
@@ -38,16 +45,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "hydrate", state: session.state });
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Could not reach backend API";
-      toast.error(`Backend sync failed: ${msg}`);
+      if (msg !== "NOT_AUTHENTICATED") {
+        toast.error(`Backend sync failed: ${msg}`);
+      }
       dispatch({ type: "hydrate", state: createSeedState(date) });
     } finally {
       setClock({ ready: true, today: toDateKey(date), now: date.toISOString() });
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
+    if (loadingSession) return;
     void syncFromBackend();
-  }, [syncFromBackend]);
+  }, [loadingSession, syncFromBackend]);
 
   const actions = useMemo<WorkspaceActions>(() => {
     const stamp = () => {
