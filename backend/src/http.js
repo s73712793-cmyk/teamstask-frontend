@@ -8,8 +8,12 @@ export class HttpError extends Error {
 }
 
 /** Lets an async route handler pass its errors to Express. */
-export const wrap = (handler) => (req, res, next) => {
-  Promise.resolve(handler(req, res, next)).catch(next);
+export const wrap = (handler) => async (req, res, next) => {
+  try {
+    await handler(req, res, next);
+  } catch (error) {
+    next(error);
+  }
 };
 
 export function notFound(_req, res) {

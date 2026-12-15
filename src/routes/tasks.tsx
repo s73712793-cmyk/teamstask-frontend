@@ -89,6 +89,8 @@ function TasksPage() {
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            id="task-search"
+            name="q"
             type="search"
             value={query}
             onChange={(event) => setSearch({ q: event.target.value === "" ? undefined : event.target.value })}
@@ -99,6 +101,8 @@ function TasksPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <OptionSelect
+            id="task-filter-status"
+            name="status"
             value={status ?? ALL}
             onChange={(value) => setSearch({ status: value === ALL ? undefined : value })}
             options={STATUS_FILTER}
@@ -106,6 +110,8 @@ function TasksPage() {
             className="w-40"
           />
           <OptionSelect
+            id="task-filter-priority"
+            name="priority"
             value={priority ?? ALL}
             onChange={(value) => setSearch({ priority: value === ALL ? undefined : value })}
             options={PRIORITY_FILTER}

@@ -58,6 +58,7 @@ function SettingsPage() {
                 </label>
                 <Switch
                   id={`pref-${item.key}`}
+                  name={`pref-${item.key}`}
                   checked={state.notifications[item.key]}
                   onCheckedChange={(checked) => {
                     actions.updateNotifications({ ...state.notifications, [item.key]: checked });
@@ -145,14 +146,16 @@ function ProfileSettings({ user }: { user: Member }) {
           <p className="text-sm text-muted-foreground">Your avatar uses your initials.</p>
         </div>
         <FormField id="profile-name" label="Full name" error={errors.name}>
-          <Input id="profile-name" value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} />
+          <Input id="profile-name" name="name" autoComplete="name" value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} />
         </FormField>
         <FormField id="profile-role" label="Role" error={errors.role}>
-          <Input id="profile-role" value={values.role} onChange={(event) => setValues({ ...values, role: event.target.value })} />
+          <Input id="profile-role" name="role" value={values.role} onChange={(event) => setValues({ ...values, role: event.target.value })} />
         </FormField>
         <FormField id="profile-email" label="Email" error={errors.email}>
           <Input
             id="profile-email"
+            name="email"
+            autoComplete="email"
             type="email"
             value={values.email}
             onChange={(event) => setValues({ ...values, email: event.target.value })}
@@ -185,6 +188,7 @@ function WorkspaceSettings({ workspace }: { workspace: WorkspaceInfo }) {
         <FormField id="workspace-name" label="Workspace name" error={errors.name}>
           <Input
             id="workspace-name"
+            name="workspaceName"
             value={values.name}
             onChange={(event) => setValues({ ...values, name: event.target.value })}
           />
@@ -192,6 +196,7 @@ function WorkspaceSettings({ workspace }: { workspace: WorkspaceInfo }) {
         <FormField id="workspace-description" label="Description" error={errors.description}>
           <Textarea
             id="workspace-description"
+            name="workspaceDescription"
             rows={3}
             value={values.description}
             onChange={(event) => setValues({ ...values, description: event.target.value })}

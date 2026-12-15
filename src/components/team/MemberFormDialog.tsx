@@ -73,6 +73,7 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
       <FormField id="member-name" label="Full name" error={errors.name}>
         <Input
           id="member-name"
+          name="name"
           value={values.name}
           onChange={(event) => set({ name: event.target.value })}
           placeholder="e.g. Sofia Rossi"
@@ -82,6 +83,7 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
       <FormField id="member-role" label="Role" error={errors.role}>
         <Input
           id="member-role"
+          name="role"
           value={values.role}
           onChange={(event) => set({ role: event.target.value })}
           placeholder="e.g. Data Analyst"
@@ -90,6 +92,7 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
       <FormField id="member-email" label="Email" error={errors.email}>
         <Input
           id="member-email"
+          name="email"
           type="email"
           value={values.email}
           onChange={(event) => set({ email: event.target.value })}

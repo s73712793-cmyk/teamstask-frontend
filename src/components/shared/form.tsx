@@ -38,7 +38,9 @@ export function FormField({ id, label, error, hint, className, children }: Field
 export type Option = { value: string; label: string };
 
 type OptionSelectProps = {
-  id?: string;
+  id: string;
+  /** Field name sent with a form; defaults to the id. */
+  name?: string;
   value: string;
   onChange: (value: string) => void;
   options: ReadonlyArray<Option>;
@@ -47,9 +49,9 @@ type OptionSelectProps = {
 };
 
 /** A dropdown over a fixed list of options. */
-export function OptionSelect({ id, value, onChange, options, ariaLabel, className }: OptionSelectProps) {
+export function OptionSelect({ id, name, value, onChange, options, ariaLabel, className }: OptionSelectProps) {
   return (
-    <Select value={value} onValueChange={onChange}>
+    <Select name={name ?? id} value={value} onValueChange={onChange}>
       <SelectTrigger id={id} aria-label={ariaLabel} className={cn("bg-card", className)}>
         <SelectValue />
       </SelectTrigger>
