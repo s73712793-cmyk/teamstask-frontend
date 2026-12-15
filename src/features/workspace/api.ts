@@ -52,8 +52,19 @@ async function request<T>(
   return payload.data;
 }
 
+function consumeHashToken(): string | null {
+  if (typeof window === "undefined") return null;
+  const match = window.location.hash.match(/[#&]token=([^&]+)/);
+  if (!match) return null;
+  const token = decodeURIComponent(match[1]);
+  localStorage.setItem(TOKEN_KEY, token);
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  return token;
+}
+
 export async function ensureAuthToken(): Promise<string> {
-  const existing = localStorage.getItem(TOKEN_KEY);
+  const hashToken = consumeHashToken();
+  const existing = hashToken || localStorage.getItem(TOKEN_KEY);
   if (existing) {
     try {
       await request("/auth/me", { token: existing });
