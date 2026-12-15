@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Bell, CheckCheck, CheckSquare, Settings } from "lucide-react";
+import { Bell, CheckCheck, CheckSquare, LogIn, LogOut, Settings, Shield, UserPlus } from "lucide-react";
 
 import { ActivityItem } from "@/components/shared/ActivityItem";
 import { MemberAvatar } from "@/components/shared/MemberAvatar";
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { useWorkspace } from "@/features/workspace/workspace-context";
 
 const SHOWN = 6;
@@ -78,41 +79,72 @@ export function NotificationMenu() {
 
 export function ProfileMenu() {
   const { currentUser } = useWorkspace();
+  const { user, isAuthenticated, isAdmin, openAuthModal, signOut } = useAuth();
+
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={() => openAuthModal("signin")}>
+          <LogIn className="mr-1.5 size-4" /> Sign In
+        </Button>
+        <Button size="sm" onClick={() => openAuthModal("signup")}>
+          <UserPlus className="mr-1.5 size-4" /> Sign Up
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label="Open profile menu"
-          className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-full p-1 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:pr-3"
-        >
-          <MemberAvatar member={currentUser} />
-          <span className="hidden min-w-0 sm:block">
-            <span className="block truncate text-sm leading-tight font-medium text-foreground">
-              {currentUser?.name ?? "Loading…"}
+        <Button variant="ghost" className="h-9 gap-2 px-2" aria-label="Account menu">
+          <MemberAvatar
+            member={{
+              name: user.full_name,
+              avatarColor: currentUser?.avatarColor || "#6366f1",
+            }}
+            size="sm"
+          />
+          <span className="hidden text-sm font-medium sm:inline">{user.full_name}</span>
+          {isAdmin && (
+            <span className="hidden rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary md:inline">
+              Admin
             </span>
-            <span className="block truncate text-xs leading-tight text-muted-foreground">
-              {currentUser?.role ?? ""}
-            </span>
-          </span>
-        </button>
+          )}
+        </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="font-normal">
-          <span className="block truncate text-sm font-medium">{currentUser?.name}</span>
-          <span className="block truncate text-xs text-muted-foreground">{currentUser?.email}</span>
+          <div className="flex flex-col space-y-1">
+            <p className="text-sm font-medium leading-none">{user.full_name}</p>
+            <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+            <p className="pt-0.5 text-[11px] font-medium uppercase text-primary">
+              Role: {user.role}
+            </p>
+          </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/tasks">
-            <CheckSquare /> My tasks
+          <Link to="/settings" className="cursor-pointer">
+            {isAdmin ? <Shield className="mr-2 size-4" /> : <Settings className="mr-2 size-4" />}
+            {isAdmin ? "Admin & Account Settings" : "Settings"}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/settings">
-            <Settings /> Profile &amp; settings
+          <Link to="/tasks" className="cursor-pointer">
+            <CheckSquare className="mr-2 size-4" />
+            My Tasks
           </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className="cursor-pointer text-destructive focus:text-destructive"
+          onClick={() => {
+            void signOut();
+          }}
+        >
+          <LogOut className="mr-2 size-4" />
+          Sign Out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { AppShell } from "../components/layout/AppShell";
 import { Toaster } from "../components/ui/sonner";
+import { AuthModal } from "../components/auth/AuthModal";
+import { AuthProvider } from "../features/auth/AuthProvider";
 import { WorkspaceProvider } from "../features/workspace/WorkspaceProvider";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -132,12 +134,15 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <AuthProvider>
       <WorkspaceProvider>
         <AppShell>
           <Outlet />
         </AppShell>
         <Toaster position="bottom-right" richColors />
+              <AuthModal />
       </WorkspaceProvider>
+    </AuthProvider>
     </QueryClientProvider>
   );
 }

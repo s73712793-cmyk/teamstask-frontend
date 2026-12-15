@@ -3,6 +3,7 @@ import { HardDrive, RotateCcw } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { AdminSettingsPanel } from "@/components/auth/AdminSettingsPanel";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { MemberAvatar } from "@/components/shared/MemberAvatar";
 import { FormField } from "@/components/shared/form";
@@ -104,6 +105,8 @@ function SettingsPage() {
           </div>
         </Panel>
       </div>
+
+      <AdminSettingsPanel />
 
       <ConfirmDialog
         open={resetting}
