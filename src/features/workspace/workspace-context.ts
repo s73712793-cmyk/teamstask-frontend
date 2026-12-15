@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 
 import type {
+  AccessRole,
   Member,
   MemberInput,
   NotificationPrefs,
@@ -22,6 +23,11 @@ export type WorkspaceActions = {
   addMember: (input: MemberInput) => void;
   updateMember: (id: string, input: MemberInput) => void;
   removeMember: (id: string) => void;
+  setMemberAccess: (id: string, access: AccessRole) => void;
+  addComment: (taskId: string, text: string) => void;
+  sendMessage: (channelId: string, text: string) => void;
+  createTeam: (name: string) => void;
+  switchTeam: (id: string) => void;
   updateProfile: (input: MemberInput) => void;
   updateNotifications: (value: NotificationPrefs) => void;
   updateWorkspace: (value: WorkspaceInfo) => void;
@@ -29,8 +35,13 @@ export type WorkspaceActions = {
   resetData: () => void;
 };
 
+export type TeamSummary = { id: string; name: string; memberCount: number };
+
 export type WorkspaceContextValue = {
+  /** The active team's data. */
   state: WorkspaceState;
+  teams: ReadonlyArray<TeamSummary>;
+  activeTeamId: string;
   /** False until saved data has been read from the browser. */
   ready: boolean;
   /** Local calendar date, yyyy-MM-dd. */

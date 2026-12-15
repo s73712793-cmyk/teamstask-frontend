@@ -108,6 +108,7 @@ function TaskForm({ task, defaultStatus, onDone }: FormProps) {
       <FormField id="task-title" label="Title" error={errors.title}>
         <Input
           id="task-title"
+          name="title"
           value={values.title}
           onChange={(event) => set({ title: event.target.value })}
           placeholder="e.g. Prepare launch checklist"
@@ -118,6 +119,7 @@ function TaskForm({ task, defaultStatus, onDone }: FormProps) {
       <FormField id="task-description" label="Description" error={errors.description}>
         <Textarea
           id="task-description"
+          name="description"
           value={values.description}
           onChange={(event) => set({ description: event.target.value })}
           placeholder="Add any details the owner needs"
@@ -128,6 +130,7 @@ function TaskForm({ task, defaultStatus, onDone }: FormProps) {
         <FormField id="task-assignee" label="Assigned to">
           <OptionSelect
             id="task-assignee"
+            name="assigneeId"
             value={values.assigneeId ?? NONE}
             onChange={(value) => set({ assigneeId: value === NONE ? null : value })}
             options={memberOptions}
@@ -136,6 +139,7 @@ function TaskForm({ task, defaultStatus, onDone }: FormProps) {
         <FormField id="task-project" label="Project">
           <OptionSelect
             id="task-project"
+            name="projectId"
             value={values.projectId ?? NONE}
             onChange={(value) => set({ projectId: value === NONE ? null : value })}
             options={projectOptions}
@@ -144,6 +148,7 @@ function TaskForm({ task, defaultStatus, onDone }: FormProps) {
         <FormField id="task-status" label="Status">
           <OptionSelect
             id="task-status"
+            name="status"
             value={values.status}
             onChange={(value) => set({ status: parseStatus(value) ?? values.status })}
             options={STATUS_OPTIONS}
@@ -152,6 +157,7 @@ function TaskForm({ task, defaultStatus, onDone }: FormProps) {
         <FormField id="task-priority" label="Priority">
           <OptionSelect
             id="task-priority"
+            name="priority"
             value={values.priority}
             onChange={(value) => set({ priority: parsePriority(value) ?? values.priority })}
             options={PRIORITY_OPTIONS}
@@ -160,6 +166,7 @@ function TaskForm({ task, defaultStatus, onDone }: FormProps) {
         <FormField id="task-due" label="Due date" error={errors.dueDate} hint="Optional" className="sm:col-span-2">
           <Input
             id="task-due"
+            name="dueDate"
             type="date"
             value={values.dueDate ?? ""}
             onChange={(event) => set({ dueDate: event.target.value === "" ? null : event.target.value })}

@@ -88,6 +88,7 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
       <FormField id="project-name" label="Project name" error={errors.name}>
         <Input
           id="project-name"
+          name="name"
           value={values.name}
           onChange={(event) => set({ name: event.target.value })}
           placeholder="e.g. Partner Portal"
@@ -98,6 +99,7 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
       <FormField id="project-description" label="Description" error={errors.description}>
         <Textarea
           id="project-description"
+          name="description"
           value={values.description}
           onChange={(event) => set({ description: event.target.value })}
           placeholder="What is this project for?"
@@ -108,6 +110,7 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
         <FormField id="project-owner" label="Project owner" error={errors.ownerId}>
           <OptionSelect
             id="project-owner"
+            name="ownerId"
             value={values.ownerId ?? NONE}
             onChange={(value) => set({ ownerId: value === NONE ? null : value })}
             options={ownerOptions}
@@ -116,6 +119,7 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
         <FormField id="project-deadline" label="Deadline" error={errors.deadline}>
           <Input
             id="project-deadline"
+            name="deadline"
             type="date"
             value={values.deadline}
             onChange={(event) => set({ deadline: event.target.value })}
@@ -128,9 +132,13 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
           {state.members.map((member) => (
             <label
               key={member.id}
+              htmlFor={`project-member-${member.id}`}
               className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
             >
               <Checkbox
+                id={`project-member-${member.id}`}
+                name="memberIds"
+                value={member.id}
                 checked={values.memberIds.includes(member.id)}
                 onCheckedChange={(checked) => toggleMember(member.id, checked === true)}
               />

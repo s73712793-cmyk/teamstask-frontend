@@ -26,6 +26,8 @@ export const ACTIVITY_ICONS: Record<ActivityType, { icon: LucideIcon; tone: stri
   project_deleted: { icon: Trash2, tone: "bg-destructive/10 text-destructive" },
   member_added: { icon: UserPlus, tone: "bg-chart-1/12 text-chart-1" },
   member_removed: { icon: UserMinus, tone: "bg-destructive/10 text-destructive" },
+  member_role_changed: { icon: UserRoundCheck, tone: "bg-primary/10 text-primary" },
+  task_commented: { icon: Pencil, tone: "bg-muted text-muted-foreground" },
 };
 
 export function timeAgo(iso: string, now: string): string {

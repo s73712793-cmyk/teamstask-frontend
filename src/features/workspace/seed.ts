@@ -1,7 +1,17 @@
 import { addDays, setHours, setMinutes } from "date-fns";
 
 import { toDateKey } from "./selectors";
-import type { Activity, ActivityType, Member, Project, Task, WorkspaceState } from "./types";
+import type {
+  AccessRole,
+  Activity,
+  ActivityType,
+  ChatMessage,
+  Member,
+  MemberPresence,
+  Project,
+  Task,
+  WorkspaceState,
+} from "./types";
 
 export const EMPTY_STATE: WorkspaceState = {
   version: 1,
@@ -11,6 +21,8 @@ export const EMPTY_STATE: WorkspaceState = {
   tasks: [],
   projects: [],
   activities: [],
+  comments: [],
+  messages: [],
   notifications: {
     taskAssigned: true,
     dueReminders: true,
@@ -21,7 +33,22 @@ export const EMPTY_STATE: WorkspaceState = {
   notificationsReadAt: "",
 };
 
-const MEMBERS: Member[] = [
+type MemberSeed = Omit<Member, "access" | "presence">;
+
+const ACCESS: Partial<Record<string, AccessRole>> = { "m-maya": "owner", "m-daniel": "admin" };
+const PRESENCE: Partial<Record<string, MemberPresence>> = { "m-hannah": "away" };
+
+type MessageSeed = [channelId: string, authorId: string, text: string, hoursAgo: number];
+
+const MESSAGES: MessageSeed[] = [
+  ["general", "m-daniel", "Morning all. Stand-up notes are in the Mobile App Launch project.", 27],
+  ["general", "m-priya", "Onboarding screens are ready for review whenever you have ten minutes.", 25],
+  ["general", "m-maya", "Great work this week. Let's close out the overdue items before Friday.", 5],
+  ["project:p-website", "m-lucas", "Responsive navigation is merged. Next up is the pricing page.", 26],
+  ["project:p-website", "m-priya", "I'll send the pricing page mock-ups this afternoon.", 22],
+];
+
+const MEMBERS: MemberSeed[] = [
   {
     id: "m-maya",
     name: "Maya Chen",
@@ -371,16 +398,38 @@ export function createSeedState(now: Date): WorkspaceState {
       actorName: MEMBERS.find((member) => member.id === actorId)?.name ?? "Someone",
       text,
       createdAt: new Date(now.getTime() - hoursAgo * 60 * 60 * 1000).toISOString(),
+      taskId: null,
     }),
   );
+
+  const members: Member[] = MEMBERS.map((member) => ({
+    ...member,
+    access: ACCESS[member.id] ?? "member",
+    presence: PRESENCE[member.id] ?? "active",
+  }));
+
+  const messages: ChatMessage[] = MESSAGES.filter(
+    ([channelId]) =>
+      channelId === "general" || projects.some((project) => `project:${project.id}` === channelId),
+  )
+    .toSorted((a, b) => b[3] - a[3])
+    .map(([channelId, authorId, text, hoursAgo], index) => ({
+      id: `seed-message-${index + 1}`,
+      channelId,
+      authorId,
+      authorName: members.find((member) => member.id === authorId)?.name ?? "Someone",
+      text,
+      createdAt: new Date(now.getTime() - hoursAgo * 60 * 60 * 1000).toISOString(),
+    }));
 
   return {
     ...EMPTY_STATE,
     currentUserId: "m-maya",
-    members: MEMBERS,
+    members,
     tasks,
     projects,
     activities,
+    messages,
     workspace: {
       name: "Northwind Studio",
       description: "Product, design and marketing working from one shared plan.",

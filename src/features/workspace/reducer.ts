@@ -1,4 +1,7 @@
+import { canChangeMember, canManageTeam } from "./permissions";
+import { isChannel } from "./selectors";
 import type {
+  AccessRole,
   Activity,
   ActivityType,
   MemberInput,
@@ -10,9 +13,11 @@ import type {
   WorkspaceInfo,
   WorkspaceState,
 } from "./types";
-import { STATUS_LABELS } from "./types";
+import { ACCESS_LABELS, STATUS_LABELS } from "./types";
 
 const MAX_ACTIVITIES = 200;
+const MAX_MESSAGES = 1000;
+const MAX_TEXT = 2000;
 const AVATAR_COLORS = 6;
 
 export type WorkspaceAction =
@@ -27,12 +32,15 @@ export type WorkspaceAction =
   | { type: "member_added"; id: string; input: MemberInput; at: string }
   | { type: "member_removed"; id: string; at: string }
   | { type: "member_updated"; id: string; input: MemberInput }
+  | { type: "member_access_set"; id: string; access: AccessRole; at: string }
+  | { type: "comment_added"; id: string; taskId: string; text: string; at: string }
+  | { type: "message_sent"; id: string; channelId: string; text: string; at: string }
   | { type: "profile_updated"; input: MemberInput }
   | { type: "notifications_updated"; value: NotificationPrefs }
   | { type: "workspace_updated"; value: WorkspaceInfo; at: string }
   | { type: "notifications_read"; at: string };
 
-type Entry = { type: ActivityType; text: string };
+type Entry = { type: ActivityType; text: string; taskId?: string };
 
 function withActivity(
   state: WorkspaceState,
@@ -48,6 +56,7 @@ function withActivity(
     actorName: actor?.name ?? "Someone",
     text: entry.text,
     createdAt: at,
+    taskId: entry.taskId ?? null,
   }));
   return {
     ...state,
@@ -99,7 +108,15 @@ function changeTask(
   }
 
   const next = { ...state, tasks: state.tasks.map((task) => (task.id === id ? after : task)) };
-  return withActivity(next, at, entries);
+  return withActivity(
+    next,
+    at,
+    entries.map((entry) => ({ ...entry, taskId: id })),
+  );
+}
+
+function currentMember(state: WorkspaceState) {
+  return state.members.find((member) => member.id === state.currentUserId) ?? null;
 }
 
 export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState {
@@ -123,7 +140,11 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
       if (task.status === "completed") {
         entries.push({ type: "task_completed", text: `completed “${task.title}”` });
       }
-      return withActivity({ ...state, tasks: [task, ...state.tasks] }, action.at, entries);
+      return withActivity(
+        { ...state, tasks: [task, ...state.tasks] },
+        action.at,
+        entries.map((entry) => ({ ...entry, taskId: task.id })),
+      );
     }
 
     case "task_updated":
@@ -139,7 +160,11 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
       const task = state.tasks.find((item) => item.id === action.id);
       if (!task) return state;
       return withActivity(
-        { ...state, tasks: state.tasks.filter((item) => item.id !== action.id) },
+        {
+          ...state,
+          tasks: state.tasks.filter((item) => item.id !== action.id),
+          comments: state.comments.filter((comment) => comment.taskId !== action.id),
+        },
         action.at,
         [{ type: "task_deleted", text: `deleted “${task.title}”` }],
       );
@@ -179,6 +204,10 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
         {
           ...state,
           projects: state.projects.filter((item) => item.id !== action.id),
+          // The project's chat channel goes with it.
+          messages: state.messages.filter(
+            (message) => message.channelId !== `project:${action.id}`,
+          ),
           // Tasks outlive their project; they just lose the link.
           tasks: state.tasks.map((task) =>
             task.projectId === action.id ? { ...task, projectId: null } : task,
@@ -190,21 +219,28 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
     }
 
     case "member_added": {
+      if (!canManageTeam(currentMember(state))) return state;
       const member = {
         id: action.id,
         name: action.input.name.trim(),
         role: action.input.role.trim(),
         email: action.input.email.trim().toLowerCase(),
         avatarColor: state.members.length % AVATAR_COLORS,
+        // Owners are not invited; a team has the one who created it.
+        access: action.input.access === "admin" ? ("admin" as const) : ("member" as const),
+        presence: "invited" as const,
       };
       return withActivity({ ...state, members: [...state.members, member] }, action.at, [
-        { type: "member_added", text: `added ${member.name} to the team` },
+        {
+          type: "member_added",
+          text: `invited ${member.name} to the team as ${ACCESS_LABELS[member.access]}`,
+        },
       ]);
     }
 
     case "member_removed": {
       const member = state.members.find((item) => item.id === action.id);
-      if (!member || member.id === state.currentUserId) return state;
+      if (!member || !canChangeMember(currentMember(state), member)) return state;
       return withActivity(
         {
           ...state,
@@ -239,6 +275,61 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
             : member,
         ),
       };
+    }
+
+    case "member_access_set": {
+      const member = state.members.find((item) => item.id === action.id);
+      if (!member || action.access === "owner" || member.access === action.access) return state;
+      if (!canChangeMember(currentMember(state), member)) return state;
+      return withActivity(
+        {
+          ...state,
+          members: state.members.map((item) =>
+            item.id === action.id ? { ...item, access: action.access } : item,
+          ),
+        },
+        action.at,
+        [
+          {
+            type: "member_role_changed",
+            text: `changed ${member.name}'s role to ${ACCESS_LABELS[action.access]}`,
+          },
+        ],
+      );
+    }
+
+    case "comment_added": {
+      const task = state.tasks.find((item) => item.id === action.taskId);
+      const text = action.text.trim().slice(0, MAX_TEXT);
+      if (!task || text === "") return state;
+      const author = currentMember(state);
+      const comment = {
+        id: action.id,
+        taskId: task.id,
+        authorId: author?.id ?? null,
+        authorName: author?.name ?? "Someone",
+        text,
+        createdAt: action.at,
+      };
+      return withActivity({ ...state, comments: [...state.comments, comment] }, action.at, [
+        { type: "task_commented", text: `commented on “${task.title}”`, taskId: task.id },
+      ]);
+    }
+
+    case "message_sent": {
+      const text = action.text.trim().slice(0, MAX_TEXT);
+      if (text === "" || !isChannel(action.channelId, state.projects)) return state;
+      const author = currentMember(state);
+      const message = {
+        id: action.id,
+        channelId: action.channelId,
+        authorId: author?.id ?? null,
+        authorName: author?.name ?? "Someone",
+        text,
+        createdAt: action.at,
+      };
+      // Oldest first; the oldest drop off once the history is full.
+      return { ...state, messages: [...state.messages, message].slice(-MAX_MESSAGES) };
     }
 
     case "notifications_updated":

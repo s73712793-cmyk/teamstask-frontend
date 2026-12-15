@@ -50,6 +50,8 @@ export function TaskStatusSelect({ task, className }: { task: Task; className?: 
   const { actions } = useWorkspace();
   return (
     <OptionSelect
+      id={`task-status-${task.id}`}
+      name={`task-status-${task.id}`}
       value={task.status}
       onChange={(value) => {
         const status = parseStatus(value);
