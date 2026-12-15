@@ -218,15 +218,6 @@ export function AuthModal() {
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  window.location.href = getOAuthAuthorizeUrl("google");
-                }}
-              >
-                Google
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
                   window.location.href = getOAuthAuthorizeUrl("github");
                 }}
               >
