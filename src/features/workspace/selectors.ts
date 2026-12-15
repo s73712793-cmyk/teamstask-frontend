@@ -1,6 +1,7 @@
 import { format, parseISO, subDays } from "date-fns";
 
-import type { Member, Task, TaskPriority, TaskStatus } from "./types";
+import { GENERAL_CHANNEL } from "./types";
+import type { Member, Project, Task, TaskPriority, TaskStatus } from "./types";
 
 export function toDateKey(date: Date): string {
   return format(date, "yyyy-MM-dd");
@@ -134,4 +135,49 @@ export function getInitials(name: string): string {
   const first = parts[0]?.[0] ?? "?";
   const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "";
   return (first + last).toUpperCase();
+}
+
+/** Open, not yet late, and due today or within the next two days. */
+export function isDueSoon(task: Task, today: string): boolean {
+  if (task.status === "completed" || task.dueDate === null || task.dueDate < today) return false;
+  return task.dueDate <= toDateKey(subDays(parseISO(today), -2));
+}
+
+export type ProjectStatus = "active" | "completed" | "overdue";
+
+/** Completed once every task is done; overdue when the deadline passed before that. */
+export function getProjectStatus(
+  project: Project,
+  tasks: ReadonlyArray<Task>,
+  today: string,
+): ProjectStatus {
+  const progress = getProjectProgress(project.id, tasks);
+  if (progress.total > 0 && progress.percent === 100) return "completed";
+  return project.deadline < today ? "overdue" : "active";
+}
+
+export type Channel = { id: string; name: string; projectId: string | null };
+
+function slug(name: string): string {
+  const value = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return value === "" ? "project" : value;
+}
+
+/** #general plus one channel per project; channels are never stored on their own. */
+export function getChannels(projects: ReadonlyArray<Project>): Channel[] {
+  return [
+    { id: GENERAL_CHANNEL, name: "general", projectId: null },
+    ...projects.map((project) => ({
+      id: `project:${project.id}`,
+      name: slug(project.name),
+      projectId: project.id,
+    })),
+  ];
+}
+
+export function isChannel(channelId: string, projects: ReadonlyArray<Project>): boolean {
+  return getChannels(projects).some((channel) => channel.id === channelId);
 }

@@ -1,27 +1,34 @@
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 
-import { workspaceReducer } from "./reducer";
-import { createSeedState, EMPTY_STATE } from "./seed";
+import { createSeedState } from "./seed";
 import { toDateKey } from "./selectors";
-import { loadWorkspace, saveWorkspace } from "./storage";
+import { loadStore, saveStore } from "./storage";
+import { EMPTY_STORE, getActiveState, storeReducer } from "./teams";
 import { WorkspaceContext, type WorkspaceActions } from "./workspace-context";
 
 type Clock = { ready: boolean; today: string; now: string };
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(workspaceReducer, EMPTY_STATE);
+  const [store, dispatch] = useReducer(storeReducer, EMPTY_STORE);
   const [clock, setClock] = useState<Clock>({ ready: false, today: "", now: "" });
 
   // Saved data is read after mount: the server has no access to the browser's storage.
   useEffect(() => {
     const date = new Date();
-    dispatch({ type: "hydrate", state: loadWorkspace() ?? createSeedState(date) });
+    dispatch({
+      type: "store_loaded",
+      store: loadStore() ?? {
+        version: 2,
+        activeTeamId: "team-1",
+        teams: [{ id: "team-1", state: createSeedState(date) }],
+      },
+    });
     setClock({ ready: true, today: toDateKey(date), now: date.toISOString() });
   }, []);
 
   useEffect(() => {
-    if (clock.ready) saveWorkspace(state);
-  }, [state, clock.ready]);
+    if (clock.ready) saveStore(store);
+  }, [store, clock.ready]);
 
   const actions = useMemo<WorkspaceActions>(() => {
     const stamp = () => {
@@ -41,6 +48,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       addMember: (input) => dispatch({ type: "member_added", id: newId(), input, at: stamp() }),
       updateMember: (id, input) => dispatch({ type: "member_updated", id, input }),
       removeMember: (id) => dispatch({ type: "member_removed", id, at: stamp() }),
+      setMemberAccess: (id, access) =>
+        dispatch({ type: "member_access_set", id, access, at: stamp() }),
+      addComment: (taskId, text) =>
+        dispatch({ type: "comment_added", id: newId(), taskId, text, at: stamp() }),
+      sendMessage: (channelId, text) =>
+        dispatch({ type: "message_sent", id: newId(), channelId, text, at: stamp() }),
+      createTeam: (name) => dispatch({ type: "team_created", id: newId(), name, at: stamp() }),
+      switchTeam: (id) => {
+        stamp();
+        dispatch({ type: "team_switched", id });
+      },
       updateProfile: (input) => dispatch({ type: "profile_updated", input }),
       updateNotifications: (value) => dispatch({ type: "notifications_updated", value }),
       updateWorkspace: (value) => dispatch({ type: "workspace_updated", value, at: stamp() }),
@@ -52,17 +70,23 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo(
-    () => ({
+  const value = useMemo(() => {
+    const state = getActiveState(store);
+    return {
       state,
+      teams: store.teams.map((team) => ({
+        id: team.id,
+        name: team.state.workspace.name || "Untitled team",
+        memberCount: team.state.members.length,
+      })),
+      activeTeamId: store.activeTeamId,
       ready: clock.ready,
       today: clock.today,
       now: clock.now,
       currentUser: state.members.find((member) => member.id === state.currentUserId) ?? null,
       actions,
-    }),
-    [state, clock, actions],
-  );
+    };
+  }, [store, clock, actions]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
