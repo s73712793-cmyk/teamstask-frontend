@@ -200,7 +200,7 @@ export function AuthModal() {
               : step === "security_question"
                 ? `Answer your account verification question for ${challengeEmail}.`
                 : authModalMode === "signup"
-                  ? "Register with email, set a security question, and verify with OTP—or continue with OAuth."
+                  ? "Register with email, set a security question, and verify with OTPï¿½or continue with OAuth."
                   : "Sign in as a team member or administrator with multi-step verification."}
           </DialogDescription>
         </DialogHeader>
@@ -214,6 +214,15 @@ export function AuthModal() {
         {step === "form" && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  window.location.href = getOAuthAuthorizeUrl("google");
+                }}
+              >
+                <span className="mr-1.5 font-semibold">G</span> Google
+              </Button>
               <Button
                 type="button"
                 variant="outline"
