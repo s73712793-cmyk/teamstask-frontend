@@ -213,7 +213,7 @@ export function AuthModal() {
 
         {step === "form" && (
           <div className="space-y-4">
-                                    <div className="grid grid-cols-2 gap-2">
+                                                <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
                 variant="outline"
